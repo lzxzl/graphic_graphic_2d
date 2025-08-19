@@ -1,0 +1,220 @@
+# Copyright (c) 2021-2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+import("//foundation/graphic/graphic_2d/graphic_config.gni")
+import("$graphic_2d_root/rosen/modules/render_service_base/config.gni")
+
+## Build librender_service.so
+ohos_shared_library("librender_service") {
+  defines = []
+  if (graphic_2d_feature_color_gamut_enable) {
+    defines += [ "PADDING_HEIGHT_32" ]
+  } else {
+    defines += []
+  }
+  if (use_musl) {
+    defines += [ "FRAME_AWARE_TRACE" ]
+  }
+  defines += gpu_defines
+
+  sources = [
+    "core/memory/rs_memory_manager.cpp",
+    "core/memory/rs_skia_memory_tracer.cpp",
+    "core/pipeline/rs_base_render_engine.cpp",
+    "core/pipeline/rs_base_render_util.cpp",
+    "core/pipeline/rs_cold_start_thread.cpp",
+    "core/pipeline/rs_composer_adapter.cpp",
+    "core/pipeline/rs_divided_render_util.cpp",
+    "core/pipeline/rs_hardware_thread.cpp",
+    "core/pipeline/rs_main_thread.cpp",
+    "core/pipeline/rs_physical_screen_processor.cpp",
+    "core/pipeline/rs_processor.cpp",
+    "core/pipeline/rs_processor_factory.cpp",
+    "core/pipeline/rs_qos_thread.cpp",
+    "core/pipeline/rs_render_engine.cpp",
+    "core/pipeline/rs_render_service.cpp",
+    "core/pipeline/rs_render_service_connection.cpp",
+    "core/pipeline/rs_render_service_listener.cpp",
+    "core/pipeline/rs_render_service_visitor.cpp",
+    "core/pipeline/rs_surface_capture_task.cpp",
+    "core/pipeline/rs_uni_render_composer_adapter.cpp",
+    "core/pipeline/rs_uni_render_engine.cpp",
+    "core/pipeline/rs_uni_render_listener.cpp",
+    "core/pipeline/rs_uni_render_processor.cpp",
+    "core/pipeline/rs_uni_render_util.cpp",
+    "core/pipeline/rs_uni_render_virtual_processor.cpp",
+    "core/pipeline/rs_uni_render_visitor.cpp",
+    "core/pipeline/rs_uni_ui_capture.cpp",
+    "core/pipeline/rs_unmarshal_thread.cpp",
+    "core/pipeline/rs_virtual_screen_processor.cpp",
+    "core/screen_manager/rs_screen.cpp",
+    "core/screen_manager/rs_screen_manager.cpp",
+    "core/system/rs_system_parameters.cpp",
+    "core/transaction/rs_render_service_connection_stub.cpp",
+    "core/transaction/rs_render_service_stub.cpp",
+  ]
+
+  if (rs_enable_driven_render && rs_enable_gpu) {
+    sources += [
+      "core/pipeline/driven_render/rs_driven_render_ext.cpp",
+      "core/pipeline/driven_render/rs_driven_render_listener.cpp",
+      "core/pipeline/driven_render/rs_driven_render_manager.cpp",
+      "core/pipeline/driven_render/rs_driven_render_visitor.cpp",
+      "core/pipeline/driven_render/rs_driven_surface_render_node.cpp",
+    ]
+  }
+
+  if (rs_enable_eglimage) {
+    sources += [ "core/pipeline/rs_egl_image_manager.cpp" ]
+  }
+
+  if (rs_enable_parallel_render && rs_enable_gpu) {
+    sources += [
+      "core/pipeline/parallel_render/rs_node_cost_manager.cpp",
+      "core/pipeline/parallel_render/rs_parallel_hardware_composer.cpp",
+      "core/pipeline/parallel_render/rs_parallel_pack_visitor.cpp",
+      "core/pipeline/parallel_render/rs_parallel_render_manager.cpp",
+      "core/pipeline/parallel_render/rs_parallel_sub_thread.cpp",
+      "core/pipeline/parallel_render/rs_parallel_task_manager.cpp",
+      "core/pipeline/parallel_render/rs_render_task.cpp",
+      "core/pipeline/parallel_render/rs_sub_thread.cpp",
+      "core/pipeline/parallel_render/rs_sub_thread_manager.cpp",
+    ]
+  }
+
+  include_dirs = [
+    "core",
+    "$graphic_2d_root/frameworks/surface/include",
+    "$graphic_2d_root/rosen/include",
+    "$graphic_2d_root/rosen/modules/composer/vsync/include",
+    "$graphic_2d_root/rosen/modules/render_frame_trace/include",
+    "$graphic_2d_root/rosen/modules/render_service_base/src",
+    "$graphic_2d_root/rosen/modules/utils",
+    "//commonlibrary/c_utils/base/include",
+    "//utils/system/safwk/native/include",
+    "$graphic_2d_root/utils/log",
+    "//foundation/barrierfree/accessibility/interfaces/innerkits/acfwk/include",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/config",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/frame_rate_manager",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/hgm_screen_manager",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager/core/utils",
+  ]
+
+  deps = [
+    "$graphic_2d_root:libsurface",
+    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$graphic_2d_root/rosen/modules/render_frame_trace:render_frame_trace",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  public_deps = [ "//third_party/libpng:libpng" ]
+
+  if (defined(use_new_skia) && use_new_skia) {
+    public_deps += [ "//third_party/skia:skia_ohos" ]
+  } else {
+    public_deps += [ "//third_party/flutter/build/skia:ace_skia_ohos" ]
+  }
+
+  if (defined(use_new_render_context) && use_new_render_context) {
+    include_dirs += [ "$graphic_2d_root/rosen/modules/2d_graphics:2d_graphics" ]
+    defines += [ "NEW_RENDER_CONTEXT" ]
+  }
+
+  if (rs_enable_gpu) {
+    if (graphic_2d_feature_enable_vulkan) {
+      include_dirs += [ "//third_party/flutter/engine/flutter/vulkan" ]
+    }
+
+    public_deps += [ "$graphic_2d_root:libvulkan" ]
+  }
+
+  if (defined(use_rosen_drawing) && use_rosen_drawing) {
+    defines += [ "USE_ROSEN_DRAWING" ]
+    deps += [ "$rosen_root/modules/2d_graphics:2d_graphics" ]
+  }
+
+  external_deps = [
+    "access_token:libaccesstoken_sdk",
+    "access_token:libtokenid_sdk",
+    "c_utils:utils",
+    "eventhandler:libeventhandler",
+    "hicollie:libhicollie",
+    "hilog:libhilog",
+    "hisysevent:libhisysevent",
+    "hitrace:hitrace_meter",
+    "init:libbegetutil",
+    "ipc:ipc_core",
+    "safwk:system_ability_fwk",
+    "samgr:samgr_proxy",
+    "window_manager:libwsutils",
+  ]
+
+  if (defined(ddgr_ext_configs)) {
+    libs = ddgr_ext_configs.ddgr_libs
+    defines += ddgr_ext_configs.ddgr_defines
+    sources += ddgr_ext_configs.libddgr_ext_adaptor_sources
+    include_dirs += ddgr_ext_configs.libddgr_ext_adaptor_include_dirs
+  }
+
+  if (rosen_is_ohos) {
+    external_deps += [ "image_framework:image_native" ]
+  }
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_soc_perf)) {
+    external_deps += [ "soc_perf:socperf_client" ]
+    defines += [ "SOC_PERF_ENABLE" ]
+  }
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.resourceschedule_resource_schedule_service)) {
+    external_deps += [ "resource_schedule_service:ressched_client" ]
+    defines += [ "RES_SCHED_ENABLE" ]
+  }
+
+  if (accessibility_enable) {
+    external_deps += [ "accessibility:accessibilityconfig" ]
+    defines += accessibility_defines
+  }
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
+
+## Build render_service.bin
+ohos_executable("render_service") {
+  sources = [ "core/main.cpp" ]
+
+  include_dirs = [
+    "core",
+    "//commonlibrary/c_utils/base/include",
+  ]
+
+  deps = [
+    ":librender_service",
+    "$graphic_2d_root/rosen/modules/composer:libcomposer",
+    "$graphic_2d_root/rosen/modules/hyper_graphic_manager:libhyper_graphic_manager",
+    "$graphic_2d_root/rosen/modules/render_service_base:librender_service_base",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+  ]
+
+  part_name = "graphic_2d"
+  subsystem_name = "graphic"
+}
